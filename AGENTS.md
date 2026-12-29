@@ -1,0 +1,26 @@
+# AGENTS.md — sr-balatro（公開倉庫）
+
+本倉庫是 `Hoshivel/sr-balatro`（「碎界星盤牌組 & 元素連鎖小丑包」），採 Apache-2.0 授權的公開 Balatro Steamodded `v1.0.0~BETA` 模組倉庫。
+
+## 開發規範
+
+- **Lua 5.1 / LuaJIT 相容**：禁止使用 Lua 5.2+ 語法（`goto`、`//`、位元運算子 `& | ~ << >>`、`table.pack`、`table.unpack`、`\u{...}`）。
+- **零 npm 相依**：`package.json` 不得新增 `dependencies`、`devDependencies` 或 `peerDependencies`；建置與驗證僅使用 Node.js 內建模組。
+- **Steamodded 慣例**：前綴固定為 `srm`，模組資料透過 `SMODS.current_mod.SRM` 與 `assert(SMODS.load_file(...))()` 串接，不污染無關全域變數。
+- **四語對齊**：`localization/en-us.lua`、`zh_CN.lua`、`zh_TW.lua`、`ja.lua` 必須保持遞迴鍵名、陣列長度與 `#1#` 等佔位符完全一致。
+- **產品名稱**：繁體「碎界樹」、簡體「碎界树」、英文 `Shattered Realms Tree`、日文「碎界樹」。
+- **公開邊界**：不得提交任何密鑰、憑證、私有位址、內部服務名稱、部署拓撲或非公開路徑。外部連結必須先加入 `src/ui_about.lua` 的 HTTPS 白名單。
+- **文字風格**：文件以正體中文為主，程式碼註解使用英文。
+
+## 驗證指令
+
+```sh
+npm run build
+npm test
+git diff --check
+```
+
+`npm run build` 會確定性產生 `assets/1x/*.png`、`assets/2x/*.png`、`dist/sr-balatro-0.1.0-smods.zip` 與 `dist/SHA256SUMS.txt`，並執行公開邊界掃描。
+`npm test` 會執行 `luac5.1 -p` 語法檢查、`luajit` 與 `lua5.1` 雙執行時期測試、`sr_balatro.json` / `package.json` 驗證、PNG 標頭尺寸檢查與 ZIP / SHA256 核對。
+
+任何修改都必須誠實標記驗證範圍；自動化 mock 測試不等同於實機 Balatro 客戶端啟動驗收。

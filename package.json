@@ -1,0 +1,13 @@
+{
+  "name": "sr-balatro",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "Apache-2.0",
+  "description": "Shattered Realms: Elemental Chains — Steamodded v1.0.0~BETA mod for Balatro",
+  "homepage": "https://github.com/Hoshivel/sr-balatro",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node scripts/test.mjs"
+  }
+}

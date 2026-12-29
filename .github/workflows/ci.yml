@@ -1,0 +1,55 @@
+name: CI
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Build & Test (LuaJIT + Lua 5.1)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+
+      - name: Install LuaJIT and Lua 5.1
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends luajit lua5.1
+
+      - name: Check Lua 5.1 syntax
+        run: |
+          set -euo pipefail
+          find . -path './.git' -prune -o -path './dist' -prune -o -name '*.lua' -type f -print0 \
+            | sort -z \
+            | xargs -0 -n1 luac5.1 -p
+
+      - name: Run deterministic build
+        run: npm run build
+
+      - name: Verify committed assets are up to date
+        run: |
+          set -euo pipefail
+          git diff --exit-code -- assets/
+
+      - name: Run LuaJIT, Lua 5.1, manifest, PNG & ZIP verification
+        run: npm test
+
+      - name: Upload release package artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sr-balatro-smods-dist
+          path: dist/
+          retention-days: 14
+          if-no-files-found: error
