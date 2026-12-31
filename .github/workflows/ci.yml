@@ -41,7 +41,10 @@ jobs:
       - name: Verify committed assets are up to date
         run: |
           set -euo pipefail
-          git diff --exit-code -- assets/
+          if [ -n "$(git status --porcelain -- assets/)" ]; then
+            git status --short -- assets/ >&2
+            exit 1
+          fi
 
       - name: Run LuaJIT, Lua 5.1, manifest, PNG & ZIP verification
         run: npm test

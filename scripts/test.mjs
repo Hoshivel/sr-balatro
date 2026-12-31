@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// Verification runner for Hoshivel/sr-balatro (zero npm dependencies).
+// Verification runner for Hoshivel/sr-balatro v1.0.0 (zero npm dependencies).
 // Runs luac5.1 syntax checks, dual-runtime LuaJIT + Lua 5.1 test suites,
-// sr_balatro.json & package.json validation, PNG CRC32/IDAT inflate checks,
+// sr_balatro.json & package.json validation, 1x/2x PNG CRC32/IDAT inflate checks,
 // and ZIP entry CRC32/inflate + SHA256SUMS filename verification.
 
 import fs from "node:fs";
@@ -10,26 +10,10 @@ import zlib from "node:zlib";
 import crypto from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { ATLAS_SPECS, crc32 } from "./gen-assets.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "..");
-
-const CRC_TABLE = new Uint32Array(256);
-for (let i = 0; i < 256; i++) {
-  let c = i;
-  for (let j = 0; j < 8; j++) {
-    c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
-  }
-  CRC_TABLE[i] = c >>> 0;
-}
-
-function crc32(buf) {
-  let c = 0xffffffff;
-  for (let i = 0; i < buf.length; i++) {
-    c = CRC_TABLE[(c ^ buf[i]) & 0xff] ^ (c >>> 8);
-  }
-  return (c ^ 0xffffffff) >>> 0;
-}
 
 function assert(cond, msg) {
   if (!cond) {
@@ -161,14 +145,15 @@ function verifyZipEntries(buf) {
 }
 
 function main() {
-  // 1. Validate package.json has zero dependencies.
+  // 1. Validate package.json has zero dependencies and v1.0.0.
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8"));
   assert(pkg.name === "sr-balatro", "package.json name mismatch");
+  assert(pkg.version === "1.0.0", `package.json version expected 1.0.0, got ${pkg.version}`);
   assert(pkg.license === "Apache-2.0", "package.json license mismatch");
   for (const field of ["dependencies", "devDependencies", "peerDependencies", "optionalDependencies"]) {
     assert(!pkg[field] || Object.keys(pkg[field]).length === 0, `package.json must have zero ${field}`);
   }
-  console.log("[OK] package.json zero-dependency check passed");
+  console.log("[OK] package.json v1.0.0 zero-dependency check passed");
 
   // 2. Validate sr_balatro.json schema.
   const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, "sr_balatro.json"), "utf8"));
@@ -195,7 +180,7 @@ function main() {
 
   // 3. Syntax-check every .lua file with luac5.1 -p.
   const luaFiles = collectLuaFiles(ROOT);
-  assert(luaFiles.length >= 10, `Expected >= 10 Lua files, found ${luaFiles.length}`);
+  assert(luaFiles.length >= 14, `Expected >= 14 Lua files, found ${luaFiles.length}`);
   for (const file of luaFiles) {
     execFileSync("luac5.1", ["-p", file], { cwd: ROOT, stdio: "inherit" });
   }
@@ -207,11 +192,16 @@ function main() {
   console.log("--- Running tests under lua5.1 ---");
   execFileSync("lua5.1", ["tests/run_tests.lua"], { cwd: ROOT, stdio: "inherit" });
 
-  // 5. Verify PNG headers, chunk CRC32s, dimensions & inflated IDAT payloads.
-  checkPng("assets/1x/sr_atlas.png", 426, 190);
-  checkPng("assets/2x/sr_atlas.png", 852, 380);
-  checkPng("assets/1x/sr_icon.png", 34, 34);
-  checkPng("assets/2x/sr_icon.png", 68, 68);
+  // 5. Verify all 1x and 2x PNG atlases (headers, CRC32, dimensions, IDAT inflate) & ensure obsolete sr_atlas.png is absent.
+  for (const scaleDir of ["assets/1x", "assets/2x"]) {
+    assert(!fs.existsSync(path.join(ROOT, scaleDir, "sr_atlas.png")), `Obsolete ${scaleDir}/sr_atlas.png must not exist`);
+  }
+  for (const [key, spec] of Object.entries(ATLAS_SPECS)) {
+    const w1 = spec.cols * spec.cellW;
+    const h1 = spec.rows * spec.cellH;
+    checkPng(`assets/1x/${key}.png`, w1, h1);
+    checkPng(`assets/2x/${key}.png`, w1 * 2, h1 * 2);
+  }
 
   // 6. Verify dist ZIP CRC32/inflate & SHA256SUMS.txt hash + filename column.
   const zipName = `sr-balatro-${pkg.version}-smods.zip`;
@@ -230,25 +220,29 @@ function main() {
 
   const entries = verifyZipEntries(zipBuf);
   assert(entries.every((n) => n.startsWith("sr-balatro/")), "All ZIP entries must live under sr-balatro/");
-  for (const mustHave of [
+  const expectedEntries = [
     "sr-balatro/sr_balatro.json",
     "sr-balatro/main.lua",
     "sr-balatro/src/chain_engine.lua",
     "sr-balatro/src/jokers.lua",
     "sr-balatro/src/decks.lua",
+    "sr-balatro/src/consumables.lua",
+    "sr-balatro/src/vouchers.lua",
+    "sr-balatro/src/blinds.lua",
     "sr-balatro/src/challenges.lua",
     "sr-balatro/src/ui_about.lua",
     "sr-balatro/localization/en-us.lua",
     "sr-balatro/localization/zh_CN.lua",
     "sr-balatro/localization/zh_TW.lua",
     "sr-balatro/localization/ja.lua",
-    "sr-balatro/assets/1x/sr_atlas.png",
-    "sr-balatro/assets/2x/sr_atlas.png",
-    "sr-balatro/assets/1x/sr_icon.png",
-    "sr-balatro/assets/2x/sr_icon.png",
     "sr-balatro/LICENSE",
     "sr-balatro/README.md",
-  ]) {
+  ];
+  for (const key of Object.keys(ATLAS_SPECS)) {
+    expectedEntries.push(`sr-balatro/assets/1x/${key}.png`);
+    expectedEntries.push(`sr-balatro/assets/2x/${key}.png`);
+  }
+  for (const mustHave of expectedEntries) {
     assert(entries.includes(mustHave), `ZIP missing entry: ${mustHave}`);
   }
   console.log(`[OK] ZIP CRC32/inflate & SHA256SUMS verified (${entries.length} entries, ${actualSha.slice(0, 12)}...)`);
