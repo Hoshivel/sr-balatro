@@ -3,13 +3,13 @@
   "name": "Shattered Realms: Elemental Chains",
   "display_name": "Shattered Realms",
   "author": ["Hoshivel"],
-  "description": "Elemental chain Jokers, Decks, and Challenges inspired by Shattered Realms. Portal: https://sr.hoshivel.com | Offline demo: https://demo.sr.hoshivel.com",
+  "description": "15 Elemental-Chain Jokers (5 SR Heroes + 10 Chain Engines), 5 Realm Decks, 6 Astral Consumables, 4 Vouchers, 3 Boss Blinds, and 5 Challenges inspired by Shattered Realms. Portal: https://sr.hoshivel.com | Offline demo: https://demo.sr.hoshivel.com",
   "prefix": "srm",
   "main_file": "main.lua",
   "priority": 0,
   "badge_colour": "D97706",
   "badge_text_colour": "FFFFFF",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "dependencies": [
     "Steamodded (>=1.0.0~BETA)"
   ]
