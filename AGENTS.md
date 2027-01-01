@@ -1,6 +1,17 @@
+<!-- hoshivel:agent-rules v1 -> https://github.com/Hoshivel/workspace -->
+
 # AGENTS.md — sr-balatro（公開倉庫）
 
+> 共通流程以 [workspace](https://github.com/Hoshivel/workspace) 的 `AGENTS.md`
+> 為準；本檔只列本倉庫規則。外部貢獻者不需要 workspace，可略過 §0。
+
 本倉庫是 `Hoshivel/sr-balatro`（「碎界星盤牌組 & 元素連鎖小丑包」v1.0.0），採 Apache-2.0 授權的公開 Balatro Steamodded `v1.0.0~BETA` 模組倉庫。
+
+## 0. 開工前
+
+1. 把 [workspace](https://github.com/Hoshivel/workspace) clone 到本倉庫的相鄰目錄，
+   先讀其中的 `focus.md` 與 `AGENTS.md`；取不到就停止並說明。
+2. 待辦與日誌寫在那個倉庫，不得在本倉庫另建副本。
 
 ## 開發規範
 
