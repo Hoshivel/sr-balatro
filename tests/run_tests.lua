@@ -608,13 +608,16 @@ run_test("B2: All 15 Jokers calculate, loc_vars, Blueprint card attribution, rem
 end)
 
 run_test("B3: All 5 Elemental Realm Decks apply, priming & calculate hooks", function()
-    for _, key in ipairs({
-        "b_srm_sr_astrolabe",
-        "b_srm_sr_glacial_mirror",
-        "b_srm_sr_wildfire_forge",
-        "b_srm_sr_rift_chasm",
-        "b_srm_sr_tree_deck",
+    -- Starting gifts per deck: { jokers, consumables }.
+    local jokers_area, consumeables_area = G.jokers, G.consumeables
+    for _, deck in ipairs({
+        { "b_srm_sr_astrolabe", 1, 1 },
+        { "b_srm_sr_glacial_mirror", 0, 1 },
+        { "b_srm_sr_wildfire_forge", 0, 0 },
+        { "b_srm_sr_rift_chasm", 1, 1 },
+        { "b_srm_sr_tree_deck", 0, 1 },
     }) do
+        local key = deck[1]
         local back = registered.backs[key]
         assert_true(back ~= nil, "deck registered: " .. key)
         G.jokers.cards = {}
@@ -623,8 +626,13 @@ run_test("B3: All 5 Elemental Realm Decks apply, priming & calculate hooks", fun
         queued_events = {}
         G.GAME.selected_back = { effect = { center = { key = key } } }
         SMODS.current_mod.reset_game_globals(true)
+        -- A run applies its deck before the card areas exist; the gifts must wait for them.
+        G.jokers, G.consumeables = nil, nil
         back:apply({})
+        G.jokers, G.consumeables = jokers_area, consumeables_area
         flush_events()
+        assert_eq(#G.jokers.cards, deck[2], key .. " starting jokers")
+        assert_eq(#G.consumeables.cards, deck[3], key .. " starting consumables")
     end
     assert_eq(engine.distinct_mark_count(SRM.get_state()), 5, "Tree Deck primes all 5 marks")
     registered.backs.b_srm_sr_tree_deck:calculate({}, { setting_blind = true })
