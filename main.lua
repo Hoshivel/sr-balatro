@@ -68,8 +68,10 @@ local function safe_localize(key, fallback)
     return fallback or key
 end
 
+-- Event is a callable class table, so type(Event) is "table"; testing for "function"
+-- would run everything immediately, before the card areas of a new run exist.
 local function queue_event(fn)
-    if G and G.E_MANAGER and type(G.E_MANAGER.add_event) == "function" and type(Event) == "function" then
+    if G and G.E_MANAGER and type(G.E_MANAGER.add_event) == "function" and Event ~= nil then
         G.E_MANAGER:add_event(Event({
             func = function()
                 fn()

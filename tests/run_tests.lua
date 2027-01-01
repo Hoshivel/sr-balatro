@@ -271,7 +271,8 @@ local function find_node_by_id(node, target_id)
     return nil
 end
 
-Event = function(spec) return spec end
+-- Game classes are callable tables, not functions.
+Event = setmetatable({}, { __call = function(_, spec) return spec end })
 HEX = function(hex_str)
     assert_true(type(hex_str) == "string" and #hex_str == 6, "valid hex colour: " .. tostring(hex_str))
     return { 0.5, 0.5, 0.5, 1 }
@@ -345,7 +346,7 @@ SMODS = {
     Joker = function(def) registered.jokers["j_srm_" .. def.key] = def; return def end,
     Back = function(def) registered.backs["b_srm_" .. def.key] = def; return def end,
     ConsumableType = function(def) registered.consumable_types[def.key] = def; return def end,
-    UndiscoveredSprite = function(def) registered.undiscovered[def.key] = def; return def end,
+    UndiscoveredSprite = setmetatable({}, { __call = function(_, def) registered.undiscovered[def.key] = def; return def end }),
     Consumable = function(def) registered.consumables["c_srm_" .. def.key] = def; return def end,
     Voucher = function(def) registered.vouchers["v_srm_" .. def.key] = def; return def end,
     Blind = function(def) registered.blinds["bl_srm_" .. def.key] = def; return def end,
