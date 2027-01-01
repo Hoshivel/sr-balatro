@@ -56,3 +56,11 @@ jobs:
           path: dist/
           retention-days: 14
           if-no-files-found: error
+
+  security:
+    needs: [verify]
+    uses: ./.github/workflows/security.yml
+    permissions:
+      contents: read
+      security-events: write
+      actions: read
