@@ -5,7 +5,7 @@ local mod = SMODS.current_mod
 local SRM = mod.SRM
 
 local function queue_event(fn)
-    if G and G.E_MANAGER and type(G.E_MANAGER.add_event) == "function" and type(Event) == "function" then
+    if G and G.E_MANAGER and type(G.E_MANAGER.add_event) == "function" and Event ~= nil then
         G.E_MANAGER:add_event(Event({
             func = function()
                 fn()
